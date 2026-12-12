@@ -82,7 +82,9 @@ try {
     "export_asset",
     "export_godot_cutout",
     "style_profile_get",
-    "style_validate"
+    "style_validate",
+    "asset_pipeline_status", "generate_sprite", "generate_texture", "generate_3d_model",
+    "generate_comfy_image", "asset_package_inspect", "asset_package_preview"
   ]);
 
   const health = await call(3, "tools/call", { name: "health", arguments: {} });
@@ -235,6 +237,18 @@ try {
     await readFile(join(workspace, "assets", "smoke_stone", "state.json"), "utf8")
   );
   assert.deepEqual(stateAfterStyle, state);
+
+  const generation = await call(18, "tools/call", { name: "generate_sprite",
+    arguments: {asset_id:"pipeline-smoke",kind:"coin",frames:4} });
+  assert.equal(generation.result.isError, undefined, JSON.stringify(generation));
+  const generated = generation.result.structuredContent;
+  assert.equal(generated.exportAllowed,false);
+  const inspectArgs = {asset_id:"pipeline-smoke",package_sha256:generated.package_sha256};
+  const inspection = await call(19,"tools/call",{name:"asset_package_inspect",arguments:inspectArgs});
+  assert.equal(inspection.result.structuredContent.package_sha256,generated.package_sha256);
+  const pipelinePreview = await call(20,"tools/call",{name:"asset_package_preview",arguments:{...inspectArgs,file:"sprite.png"}});
+  assert.equal(pipelinePreview.result.content[1].mimeType,"image/png");
+  assert.ok(Buffer.from(pipelinePreview.result.content[1].data,"base64").subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])));
 
   console.log(JSON.stringify({
     ok: true,

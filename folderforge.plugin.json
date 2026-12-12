@@ -71,6 +71,34 @@
       "style_validate": {
         "risk": "LOW",
         "mutates": false
+      },
+      "asset_pipeline_status": {
+        "risk": "LOW",
+        "mutates": false
+      },
+      "asset_package_inspect": {
+        "risk": "LOW",
+        "mutates": false
+      },
+      "asset_package_preview": {
+        "risk": "LOW",
+        "mutates": false
+      },
+      "generate_sprite": {
+        "risk": "MEDIUM",
+        "mutates": true
+      },
+      "generate_texture": {
+        "risk": "MEDIUM",
+        "mutates": true
+      },
+      "generate_3d_model": {
+        "risk": "MEDIUM",
+        "mutates": true
+      },
+      "generate_comfy_image": {
+        "risk": "MEDIUM",
+        "mutates": true
       }
     }
   }

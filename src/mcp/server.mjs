@@ -4,6 +4,7 @@ import { lstat, mkdir, mkdtemp, open, readFile, rename, rm, stat, writeFile } fr
 import { randomBytes } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { applyOperations } from "../core/engine.mjs";
 import { renderSvg } from "../core/render-svg.mjs";
@@ -21,6 +22,8 @@ import { renderCutoutPreview } from "../cutout/preview.mjs";
 import { AssetStore } from "./store.mjs";
 import { checkRenderBudget, assertPngFileSize } from "./render-budget.mjs";
 import { parseUniqueKeysJsonLine } from "./strict-json.mjs";
+import { AssetPipeline } from "../pipeline/pipeline.mjs";
+import { pipelineTools, callPipeline } from "../pipeline/tools.mjs";
 
 const PROTOCOL_VERSION = "2025-11-25";
 const SERVER_VERSION = "0.0.3";
@@ -38,6 +41,7 @@ function parseWorkspace(argv) {
 const workspace = parseWorkspace(process.argv.slice(2));
 const store = new AssetStore(workspace);
 await store.init();
+const pipeline = new AssetPipeline(workspace);
 
 function rendererAvailable() {
   const result = spawnSync("rsvg-convert", ["--version"], { encoding: "utf8" });
@@ -122,7 +126,7 @@ async function writeLegacyExportFile(path, bytes) {
   }
 }
 
-const tools = [
+export const tools = [
   {
     name: "health",
     description: "Return Game Artist MCP health and deterministic renderer readiness.",
@@ -270,10 +274,13 @@ const tools = [
       required: ["asset_id", "profile_id"],
       additionalProperties: false
     }
-  }
+  },
+  ...pipelineTools
 ];
 
-async function callTool(name, args) {
+const pipelineNames = new Set(pipelineTools.map(t => t.name));
+export async function callTool(name, args) {
+  if (pipelineNames.has(name)) return callPipeline(pipeline, name, args);
   switch (name) {
     case "health":
       return textResult({
@@ -526,6 +533,7 @@ async function handle(message) {
   send({ jsonrpc: "2.0", id, error: { code: -32601, message: "Method not found." } });
 }
 
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
 let buffer = "";
 let chain = Promise.resolve();
 process.stdin.setEncoding("utf8");
@@ -553,3 +561,5 @@ process.stdin.on("data", (chunk) => {
   }
 });
 process.stdin.resume();
+
+}

@@ -105,3 +105,88 @@ Do not infer npm availability from FolderForge's source `package.json`; POC-002 
 Approved Tasks 1–7 were merged through [PR #25](https://github.com/roronoazoroshao/game-artist-mcp/pull/25) with final product HEAD `8238573b92aaea45599f65086679c3554697b0c8`. Exact-head PR CI [38105151880](https://github.com/roronoazoroshao/game-artist-mcp/actions/runs/38105151880) succeeded with 147/147 unit tests; full post-merge main CI [38105216121](https://github.com/roronoazoroshao/game-artist-mcp/actions/runs/38105216121) and cleanup [38105281569](https://github.com/roronoazoroshao/game-artist-mcp/actions/runs/38105281569) succeeded. Product merge commit: `346b526e22ad53be92235b1267c0509261f99ec4`. All branches cleaned to `main` at product-delivery checkpoint.
 
 The offline verifier implements strict challenge/event/export contracts, fail-closed trust policy, anti-replay event/call auditing, image-delivery/revision/workflow checks, redacted CLI, and zero-paid-call synthetic CI. See [operator runbook](benchmarks/poc005c2/README.md), [approved spec](docs/superpowers/specs/2026-10-09-poc005c2-provider-attested-autonomous-artist-design.md), [implementation plan](docs/superpowers/plans/2026-10-09-poc005c2-provider-attested-autonomy.md). Do not confuse structural `TECHNICAL_PASS` with verified artist autonomy: signed independent provider model-decision receipts are unavailable, so **`PROVIDER_ATTESTATION_UNAVAILABLE`**, `AGENT_PROVENANCE_PENDING` and `VISUAL_REVIEW_PENDING` remain. Task 8 authentic pilot is BLOCKED, not run. No independent humans or agent-provider witnesses were impersonated, and no production art quality was demonstrated.
+
+## Local asset factory (free tooling)
+
+The deterministic vector/cutout engine above is unchanged. The asset factory is
+an additional technical pipeline, with no paid API integration. Node.js and
+`npm ci --ignore-scripts` are sufficient for procedural generation; install
+Blender on PATH and Godot 4 for native 3D generation and import smoke,
+respectively. ComfyUI is optional and runs independently on the operator's
+machine; GPU/CPU, storage and checkpoint licensing are the operator's
+responsibility. Download a compatible base SD/SDXL checkpoint under its own
+license and configure ComfyUI's local service; no checkpoint is bundled.
+
+| MCP tool | Actual output |
+| --- | --- |
+| `asset_pipeline_status` | procedural availability, Blender version, ComfyUI configuration (not inference proof) |
+| `generate_sprite` | transparent PNG atlas, frame/pivot JSON, animated Godot preview (crystal, coin, potion; 1–16 frames) |
+| `generate_texture` | procedural repeating albedo, normal, roughness, Godot material and preview (stone, wood, metal) |
+| `generate_3d_model` | original parametric Blender crate/crystal/potion, editable BLEND, animated GLB, Godot scene |
+| `generate_comfy_image` | local text-to-image PNG, exact workflow/source provenance JSON and Godot preview |
+| `asset_package_inspect` | verify every file/hash in an immutable package |
+| `asset_package_preview` | return a verified PNG as MCP image content |
+
+Start the existing stdio transport:
+
+```sh
+npm ci --ignore-scripts
+node src/mcp/server.mjs --workspace /absolute/path/to/artist-workspace
+```
+
+Example MCP tool arguments:
+
+```json
+{"asset_id":"hero-potion","kind":"potion","size":128,"frames":8,"fps":12,"seed":12,"color":"#36c7bd"}
+```
+
+Call `generate_sprite` with those arguments. Each generator returns the
+workspace-relative package directory `factory/<asset_id>/<package_sha256>/`,
+manifest, file hashes and technical review state. Use the returned SHA in
+`asset_package_inspect` and `asset_package_preview`. To test or integrate an
+asset, copy the package into a separate Godot project or import the individual
+PNG/GLB resources. Open the copied `project.godot` in Godot 4; don't open the
+immutable store directly because Godot automatically writes import metadata.
+The generated package is not a production export approval:
+`artisticReview: UNSCORED`, `rightsVerified: false`, `exportAllowed: false`.
+Review the artwork, model/license and game-specific requirements before shipping.
+
+Optional local ComfyUI, from the machine running the MCP:
+
+```sh
+export GAME_ARTIST_COMFY_URL=http://127.0.0.1:8188
+export GAME_ARTIST_COMFY_CHECKPOINT=your_licensed_model.safetensors
+npm run mcp -- --workspace /absolute/path/to/artist-workspace
+```
+
+The adapter sends only a fixed seven-node workflow, accepts a bounded PNG
+response and rejects non-loopback URLs, arbitrary workflows, file paths and
+redirects. It does not install models or verify their license. The original
+FolderForge plugin retains its no-network permission; use standalone MCP for
+ComfyUI rather than silently widening the host's policy.
+
+### Optional HTTP MCP transport
+
+The restored workstation bridge supports stateless JSON-RPC over HTTP on
+loopback. Run locally with a random strong token, stored outside Git:
+
+```sh
+export GAME_ARTIST_REMOTE_BEARER_TOKEN="$(openssl rand -hex 32)"
+export GAME_ARTIST_REMOTE_READONLY_TOKEN="$(openssl rand -hex 32)"
+npm run mcp:remote -- --workspace /absolute/path/to/artist-workspace
+```
+
+Default endpoint: `http://127.0.0.1:8789/mcp`. The endpoint requires bearer
+authentication, JSON POST, and an Accept header containing both
+`application/json` and `text/event-stream`. A separate read-only token exposes
+only read operations; legacy bulk export is not exposed. The server rejects
+non-loopback binding and restricts tool calls and request size. It is not a
+deployed ChatGPT connector and does not implement OAuth or internet TLS; a
+separately configured and authorized secure MCP gateway is required for remote
+ChatGPT use. Do not publish the local endpoint directly.
+
+Verification: `npm test`, `npm run smoke:mcp`, and
+`npm run smoke:pipeline` (requires real Blender and Godot; optional
+`GODOT_BIN` absolute path). The ComfyUI unit test emulates its HTTP protocol;
+live checkpoint inference requires the configured service and is not established
+by that fixture.
