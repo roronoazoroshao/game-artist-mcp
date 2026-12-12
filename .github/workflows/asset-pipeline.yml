@@ -10,6 +10,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
+      BLENDER_VERSION: 4.3.2
+      BLENDER_SHA256: 4da1c956673c0485e63054e563ee69198cc8f80d8157dd7592dffc8a6a5592e6
       GODOT_VERSION: 4.7.2-stable
       GODOT_SHA256: cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4
       GODOT_BIN: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64
@@ -24,7 +26,11 @@ jobs:
       - name: Install native tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender librsvg2-bin
+          sudo apt-get install -y librsvg2-bin libxrender1 libxi6 libxfixes3 libxxf86vm1 libgl1
+          curl -L --fail --retry 3 "https://download.blender.org/release/Blender4.3/blender-${BLENDER_VERSION}-linux-x64.tar.xz" -o /tmp/blender.tar.xz
+          echo "${BLENDER_SHA256}  /tmp/blender.tar.xz" | sha256sum -c -
+          tar -xJf /tmp/blender.tar.xz -C /tmp
+          echo "/tmp/blender-${BLENDER_VERSION}-linux-x64" >> "$GITHUB_PATH"
           curl -L --fail --retry 3 "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip" -o /tmp/godot.zip
           echo "${GODOT_SHA256}  /tmp/godot.zip" | sha256sum -c -
           unzip -q /tmp/godot.zip -d /tmp/godot

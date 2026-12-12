@@ -8,8 +8,14 @@ import {boundedRead} from './bundle.mjs';
 import {project} from './procedural.mjs';
 const exec=promisify(execFile);
 const script=fileURLToPath(new URL('./blender_asset.py',import.meta.url));
+export function supportedBlenderVersion(version){
+ const match=/^Blender (\d+)\.(\d+)\.(\d+)/.exec(version||'');
+ if(!match)return false;
+ const [,major,minor,patch]=match.map(Number);
+ return major>4||major===4&&(minor>3||minor===3&&patch>=2);
+}
 export async function blenderAvailable(){
- try{const r=await exec('blender',['--version'],{timeout:5000,maxBuffer:65536});return r.stdout.split('\n')[0];}catch{return null;}
+ try{const r=await exec('blender',['--version'],{timeout:5000,maxBuffer:65536});const version=r.stdout.split('\n')[0];return supportedBlenderVersion(version)?version:null;}catch{return null;}
 }
 export function inspectGlb(b){
  if(b.length<24||b.toString('ascii',0,4)!=='glTF'||b.readUInt32LE(4)!==2||b.readUInt32LE(8)!==b.length)throw Error('BLENDER_INVALID GLB');
@@ -21,11 +27,14 @@ export function inspectGlb(b){
 }
 export async function blenderFiles(args){
  const version=await blenderAvailable();
- if(!version)throw Error('BLENDER_UNAVAILABLE: install Blender and put blender on PATH');
+ if(!version)throw Error('BLENDER_UNAVAILABLE: install Blender 4.3.2 or newer and put blender on PATH');
  const temp=await mkdtemp(join(tmpdir(),'game-artist-blender-'));
  try{
   try{await exec('blender',['--background','--factory-startup','--disable-autoexec','--threads','2','--python-exit-code','1','--python',script,'--',JSON.stringify({kind:args.kind,color:args.color,directory:temp})],{timeout:90000,killSignal:'SIGKILL',maxBuffer:1024*1024,env:{...process.env,OMP_NUM_THREADS:'2'}});}
-  catch{throw Error('BLENDER_FAILED: trusted generator exited or exceeded budget');}
+  catch(e){
+   if(process.env.GAME_ARTIST_BLENDER_DIAGNOSTICS==='1')process.stderr.write('BLENDER_DIAGNOSTIC '+String(e.stderr||e.stdout||e.code||'unknown').replaceAll(temp,'[workdir]').slice(-2000)+'\n');
+   throw Error('BLENDER_FAILED: trusted generator exited or exceeded budget');
+  }
   const glb=await boundedRead(join(temp,'model.glb'));
   const blend=await boundedRead(join(temp,'model.blend'));
   const report=inspectGlb(glb);

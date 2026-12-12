@@ -111,7 +111,7 @@ The offline verifier implements strict challenge/event/export contracts, fail-cl
 The deterministic vector/cutout engine above is unchanged. The asset factory is
 an additional technical pipeline, with no paid API integration. Node.js and
 `npm ci --ignore-scripts` are sufficient for procedural generation; install
-Blender on PATH and Godot 4 for native 3D generation and import smoke,
+Blender 4.3.2 or newer on PATH and Godot 4 for native 3D generation and import smoke,
 respectively. ComfyUI is optional and runs independently on the operator's
 machine; GPU/CPU, storage and checkpoint licensing are the operator's
 responsibility. Download a compatible base SD/SDXL checkpoint under its own

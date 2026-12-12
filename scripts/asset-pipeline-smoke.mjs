@@ -7,6 +7,7 @@ import {promisify} from 'node:util';
 import {AssetPipeline} from '../src/pipeline/pipeline.mjs';
 const exec=promisify(execFile);
 const root=await mkdtemp(join(tmpdir(),'asset-native-smoke-'));
+process.env.GAME_ARTIST_BLENDER_DIAGNOSTICS='1';
 const p=new AssetPipeline(root);
 const godot=process.env.GODOT_BIN||'godot';
 const env={...process.env,GODOT_SILENCE_ROOT_WARNING:'1'};
@@ -41,7 +42,7 @@ try{
  await preview(sprite,'sprite','var sprite = instance.get_node("Sprite")\n assert(sprite.sprite_frames.get_frame_count("idle") == 8)\n assert(sprite.is_playing())');
  const texture=await p.texture({asset_id:'native-texture',kind:'metal'});
  await preview(texture,'texture','var material = instance.get_node("Mesh").mesh.material\n assert(material.normal_enabled and material.albedo_texture != null and material.roughness_texture != null)');
- if(!status.blender.version)throw Error('Install Blender to run required native pipeline smoke');
+ if(!status.blender.version)throw Error('Install Blender 4.3.2 or newer to run required native pipeline smoke');
  const model=await p.blender({asset_id:'native-model',kind:'crate'});
  await preview(model,'blender','var players = instance.find_children("*", "AnimationPlayer", true, false)\n assert(players.size() > 0)\n assert(players[0].get_animation_list().size() > 0)\n players[0].play(players[0].get_animation_list()[0])\n assert(players[0].is_playing())');
  console.log('Native pipeline smoke passed; ComfyUI inference not exercised.');

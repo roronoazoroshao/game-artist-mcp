@@ -29,7 +29,7 @@ export class AssetPipeline{
   let comfy;
   try{const cfg=comfyConfig(this.env);comfy=cfg?{configured:true,liveVerified:false,checkpoint:cfg.checkpoint}:{configured:false,liveVerified:false};}
   catch{comfy={configured:false,liveVerified:false,error:'Invalid operator configuration'};}
-  return {procedural:{available:true},blender:{version:await blenderAvailable()},comfyui:comfy,paidApiCalls:false,artisticReview:'UNSCORED',rightsVerified:false,exportAllowed:false};
+  return {procedural:{available:true},blender:{version:await blenderAvailable(),minimumVersion:'4.3.2'},comfyui:comfy,paidApiCalls:false,artisticReview:'UNSCORED',rightsVerified:false,exportAllowed:false};
  }
  async sprite(args){
   const v=validate(args,{...core,kind:oneOf('crystal','coin','potion'),size:oneOf(32,64,128,256),frames:int(1,16),fps:int(1,24)},{...defaults,size:64,frames:1,fps:8});

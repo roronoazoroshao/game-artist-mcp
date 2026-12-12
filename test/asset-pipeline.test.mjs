@@ -4,6 +4,7 @@ import {mkdtemp,readFile,writeFile,rm,symlink} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {PNG} from 'pngjs';
+import {supportedBlenderVersion} from '../src/pipeline/blender.mjs';
 import {AssetPipeline} from '../src/pipeline/pipeline.mjs';
 
 async function fixture(t) {
@@ -57,4 +58,9 @@ test('missing ComfyUI is honest and rejects arbitrary endpoints or workflows',as
  const {p}=await fixture(t);
  await assert.rejects(p.comfy({asset_id:'ai',prompt:'a gem',size:512,seed:1}),/UNAVAILABLE/);
  await assert.rejects(p.comfy({asset_id:'ai',prompt:'a gem',size:512,seed:1,workflow:{}}),/INVALID/);
+});
+
+test('Blender version gate requires 4.3.2 or newer',()=>{
+ for(const v of ['Blender 4.0.2','Blender 4.3.1','Blender 3.6.9','invalid',null])assert.equal(supportedBlenderVersion(v),false);
+ for(const v of ['Blender 4.3.2','Blender 4.4.0','Blender 5.0.0'])assert.equal(supportedBlenderVersion(v),true);
 });
